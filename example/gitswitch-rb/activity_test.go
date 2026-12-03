@@ -66,9 +66,9 @@ func runActivity(t *testing.T, r CommandRunner, branch string) (SwitchBranchOutp
 	t.Helper()
 	var ts testsuite.WorkflowTestSuite
 	env := ts.NewTestActivityEnvironment()
-	a := &Activities{Runner: r, RepoPath: "/repo"}
+	a := &Activities{Runner: r}
 	env.RegisterActivity(a)
-	val, err := env.ExecuteActivity(a.SwitchBranch, branch)
+	val, err := env.ExecuteActivity(a.SwitchBranch, SwitchBranchInput{RepoPath: "/repo", Branch: branch})
 	if err != nil {
 		return SwitchBranchOutput{}, err
 	}
@@ -119,6 +119,21 @@ func TestSwitchBranch_InvalidBranch(t *testing.T) {
 		assert.Equal(t, ErrInvalidInput, appErr.Type())
 		assert.Empty(t, r.calls)
 	}
+}
+
+func TestSwitchBranch_MissingRepoPath(t *testing.T) {
+	var ts testsuite.WorkflowTestSuite
+	env := ts.NewTestActivityEnvironment()
+	r := newFakeRunner()
+	a := &Activities{Runner: r}
+	env.RegisterActivity(a)
+
+	_, err := env.ExecuteActivity(a.SwitchBranch, SwitchBranchInput{Branch: "feature"})
+
+	appErr := appError(t, err)
+	assert.True(t, appErr.NonRetryable())
+	assert.Equal(t, ErrInvalidInput, appErr.Type())
+	assert.Empty(t, r.calls)
 }
 
 func TestSwitchBranch_DirtyWorkingTree(t *testing.T) {

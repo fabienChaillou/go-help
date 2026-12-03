@@ -73,9 +73,9 @@ func execute(t *testing.T, r CommandRunner, repo, branch string) (SwitchBranchOu
 	t.Helper()
 	var ts testsuite.WorkflowTestSuite
 	env := ts.NewTestActivityEnvironment()
-	a := &Activities{Runner: r, RepoPath: repo}
+	a := &Activities{Runner: r}
 	env.RegisterActivity(a)
-	val, err := env.ExecuteActivity(a.SwitchBranch, branch)
+	val, err := env.ExecuteActivity(a.SwitchBranch, SwitchBranchInput{RepoPath: repo, Branch: branch})
 	if err != nil {
 		return SwitchBranchOutput{}, err
 	}

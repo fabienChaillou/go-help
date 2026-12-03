@@ -21,10 +21,10 @@ func newWorkflowEnv() (*testsuite.TestWorkflowEnvironment, *Activities) {
 
 func TestSwitchBranchWorkflow_Success(t *testing.T) {
 	env, a := newWorkflowEnv()
-	env.OnActivity(a.SwitchBranch, mock.Anything, "feature").
+	env.OnActivity(a.SwitchBranch, mock.Anything, SwitchBranchInput{RepoPath: "/repo", Branch: "feature"}).
 		Return(SwitchBranchOutput{PreviousRef: "main", Branch: "feature", Commit: "abc123"}, nil)
 
-	env.ExecuteWorkflow(SwitchBranchWorkflow, "feature")
+	env.ExecuteWorkflow(SwitchBranchWorkflow, SwitchBranchInput{RepoPath: "/repo", Branch: "feature"})
 
 	require.True(t, env.IsWorkflowCompleted())
 	require.NoError(t, env.GetWorkflowError())
@@ -36,10 +36,10 @@ func TestSwitchBranchWorkflow_Success(t *testing.T) {
 
 func TestSwitchBranchWorkflow_RetryableErrorIsRetried(t *testing.T) {
 	env, a := newWorkflowEnv()
-	env.OnActivity(a.SwitchBranch, mock.Anything, "feature").
+	env.OnActivity(a.SwitchBranch, mock.Anything, SwitchBranchInput{RepoPath: "/repo", Branch: "feature"}).
 		Return(SwitchBranchOutput{}, errors.New("fetch failed, rolled back")).Times(3)
 
-	env.ExecuteWorkflow(SwitchBranchWorkflow, "feature")
+	env.ExecuteWorkflow(SwitchBranchWorkflow, SwitchBranchInput{RepoPath: "/repo", Branch: "feature"})
 
 	require.True(t, env.IsWorkflowCompleted())
 	require.Error(t, env.GetWorkflowError())
@@ -48,10 +48,10 @@ func TestSwitchBranchWorkflow_RetryableErrorIsRetried(t *testing.T) {
 
 func TestSwitchBranchWorkflow_NonRetryableErrorStopsImmediately(t *testing.T) {
 	env, a := newWorkflowEnv()
-	env.OnActivity(a.SwitchBranch, mock.Anything, "nope").
+	env.OnActivity(a.SwitchBranch, mock.Anything, SwitchBranchInput{RepoPath: "/repo", Branch: "nope"}).
 		Return(SwitchBranchOutput{}, temporal.NewNonRetryableApplicationError("not found", ErrBranchNotOnRemote, nil)).Once()
 
-	env.ExecuteWorkflow(SwitchBranchWorkflow, "nope")
+	env.ExecuteWorkflow(SwitchBranchWorkflow, SwitchBranchInput{RepoPath: "/repo", Branch: "nope"})
 
 	require.True(t, env.IsWorkflowCompleted())
 	err := env.GetWorkflowError()
